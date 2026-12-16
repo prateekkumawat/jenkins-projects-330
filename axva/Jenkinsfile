@@ -1,0 +1,36 @@
+pipeline {
+    agent {
+        label 'agent1'
+    }
+
+    parameters {
+        string(name: 'branch', defaultValue: 'main', description: 'GitBranch/Tags')
+
+        string(name: 'server_deployment_path', defaultValue: '/var/www/html/', description: 'Server Deployment Path')
+
+        booleanParam(name: 'TOGGLE', defaultValue: true, description: 'Toggle this value')
+
+        choice(name: 'services', choices: ['nginx', 'httpd', 'lighttpd'], description: 'Pick serveice deployment')
+
+        password(name: 'PASSWORD', defaultValue: 'SECRET', description: 'Enter a password')
+    }
+
+    stages {
+        stage('GitCheckout') {
+            steps {
+                // Get some code from a GitHub repository
+                git url: 'https://github.com/prateekkumawat/jenkins-projects-330.git',
+                    branch: '${params.branch}',
+                    credentialsId: 'GitToken'
+                // Github Checkout Brnanch using token
+            }
+        }    
+         stage('AppCodeDeploy'){    
+            steps { 
+                // start deploying your webapp on server 
+                sh 'sudo cp -rvf $WORKSPACE/axva/ ${params.server_deployment_path}'
+                sh 'sudo systemctl restart ${params.services}'
+            }    
+        }
+    }
+}
