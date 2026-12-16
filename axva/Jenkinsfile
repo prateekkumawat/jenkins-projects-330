@@ -28,8 +28,8 @@ pipeline {
          stage('AppCodeDeploy'){    
             steps { 
                 // start deploying your webapp on server 
-                sh 'sudo cp -rvf $WORKSPACE/axva/ ${params.server_deployment_path}'
-                sh 'sudo systemctl restart ${params.services}'
+                sh "sudo cp -rvf $WORKSPACE/axva/ ${params.server_deployment_path}"
+                sh "sudo systemctl restart ${params.services}"
             }    
         }
     }
