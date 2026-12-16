@@ -12,7 +12,7 @@ pipeline {
 
         choice(name: 'services', choices: ['nginx', 'httpd', 'lighttpd'], description: 'Pick serveice deployment')
 
-        password(name: 'PASSWORD', defaultValue: 'SECRET', description: 'Enter a password')
+        string(name: 'backup_s3', defaultValue: '', description: 'S3 Backup name eg: axva-yyyy-mm-dd')
     }
 
     stages {
@@ -31,6 +31,12 @@ pipeline {
                 sh "sudo cp -rvf $WORKSPACE/axva/ ${params.server_deployment_path}"
                 sh "sudo systemctl restart ${params.services}"
             }    
+        }
+        stage('uploadbackupcodeS3'){
+            steps {
+                // Upload backup code to S3 bucket
+                sh "aws s3 cp $WORKSPACE/axva/ s3://teesf/${params.backup_s3}/ --recursive"
+            }
         }
     }
 }
