@@ -3,6 +3,9 @@ pipeline {
         label 'agent1'
     }
 
+    environment {
+        SCANNER_HOME = tool 'sonar-scanner'
+    }
     parameters {
         string(name: 'branch', defaultValue: 'main', description: 'GitBranch/Tags')
 
@@ -25,7 +28,29 @@ pipeline {
                 // Github Checkout Brnanch using token
             }
         }    
-         stage('AppCodeDeploy'){    
+
+        stage ("Sonar Analysis"){
+            steps{
+                dir('axva/'){
+                    withSonarQubeEnv('sonar-server') {
+                       sh ''' 
+                        $SCANNER_HOME/bin/sonar-scanner \
+                        -Dsonar.projectKey=jenkins-project-330 \
+                        -Dsonar.projectName=jenkins-project-330  '''
+                    }
+                }             
+            }
+        }
+
+        stage("Sonar QualityGate"){
+            steps{
+                script {
+                  waitForQualityGate abortPipeline: false, credentialsId: 'sonartoken' 
+                }
+            }
+        }
+
+        stage('AppCodeDeploy'){    
             steps { 
                 // start deploying your webapp on server 
                 sh "sudo cp -rvf $WORKSPACE/axva/ ${params.server_deployment_path}"
