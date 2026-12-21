@@ -80,14 +80,14 @@ pipeline {
               script { 
                 if ("${params.SERVICES}" == "server") {
                  sh '''    
-                    // start deploying your webapp on server 
+                    # start deploying your webapp on server 
                     sudo cp -rvf $WORKSPACE/corui-react-apps/build/ /var/www/html
                     sudo systemctl restart nginx
                 '''
                 }
                 else if ("${params.SERVICES}" == "s3") {
                 sh ''' 
-                    // Upload backup code to S3 bucket
+                    # Upload backup code to S3 bucket
                     aws s3 cp $WORKSPACE/corui-react-apps/build/ s3://teesf/ --recursive
                 '''    
                 }
