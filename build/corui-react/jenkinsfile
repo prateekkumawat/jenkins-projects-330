@@ -17,6 +17,10 @@ pipeline {
     }
 
     stages {
+
+        stage ('cleanup') {
+            cleanWs() 
+        }
         stage('GitCheckout') {
             steps {
                 // Get some code from a GitHub repository
