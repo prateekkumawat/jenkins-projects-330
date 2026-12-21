@@ -1,0 +1,92 @@
+pipeline {
+    agent {
+        label 'agent1'
+    }
+
+    environment {
+        SCANNER_HOME = tool 'sonar-scanner'
+    }
+    parameters {
+        string(name: 'branch', defaultValue: 'main', description: 'GitBranch/Tags')
+
+        booleanParam(name: 'SONAR', defaultValue: true, description: 'Enable Sonar Qube Code Validation')
+
+        booleanParam(name: 'DEPLOYMENT', defaultValue: true, description: 'Enable Production Deployment')
+
+        choice(name: 'SERVICES', choices: ['server', 's3'], description: 'Pick serveice deployment')
+    }
+
+    stages {
+        stage('GitCheckout') {
+            steps {
+                // Get some code from a GitHub repository
+                git url: 'https://github.com/prateekkumawat/jenkins-projects-330.git',
+                    branch: "${params.branch}",
+                    credentialsId: 'GitToken'
+                // Github Checkout Brnanch using token
+            }
+        }    
+
+        stage ("Sonar Analysis") {
+            when {
+                expression { params.SONAR }
+            }
+            steps{
+                dir('corui-react-apps/'){
+                    withSonarQubeEnv('sonar-server') {
+                       sh ''' 
+                        $SCANNER_HOME/bin/sonar-scanner \
+                        -Dsonar.projectKey=corui-react-apps \
+                        -Dsonar.projectName=corui-react-apps  '''
+                    }
+                }             
+            }
+        }
+
+        stage("Sonar QualityGate") {
+            when {
+                expression { params.SONAR }
+            }
+            steps{
+                script {
+                  waitForQualityGate abortPipeline: false, credentialsId: 'sonartoken' 
+                }
+            }
+        }
+
+        stage("ReactApp Build") {
+            steps {
+                dir('corui-react-apps/') {
+                 sh '''   
+                     npm install 
+                     npm run build
+                  '''   
+                }      
+            }
+        }
+
+        stage('AppCodeDeploy') {
+            when {
+                expression { params.DEPLOYMENT }
+            }   
+            steps { 
+                if ("${params.SERVICES}" == "server") {
+                sh '''    
+                    // start deploying your webapp on server 
+                    sudo cp -rvf $WORKSPACE/corui-react-apps/build/ /var/www/html
+                    sudo systemctl restart nginx
+                '''
+                }
+                else if ("${params.SERVICES}" == "s3") {
+                sh ''' 
+                    // Upload backup code to S3 bucket
+                    aws s3 cp $WORKSPACE/corui-react-apps/build/ s3://teesf/ --recursive
+                '''    
+                }
+                else {
+                    error "Unknown environment: ${params.SERVICE} or deployment failed"
+                }
+            }    
+        }
+    }
+}
