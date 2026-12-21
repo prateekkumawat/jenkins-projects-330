@@ -81,7 +81,7 @@ pipeline {
                 if ("${params.SERVICES}" == "server") {
                  sh '''    
                     # start deploying your webapp on server 
-                    sudo cp -rvf $WORKSPACE/corui-react-apps/build/ /var/www/html
+                    sudo cp -rvf $WORKSPACE/corui-react-apps/build/* /var/www/html
                     sudo systemctl restart nginx
                 '''
                 }
