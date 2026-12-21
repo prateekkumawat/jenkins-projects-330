@@ -19,7 +19,10 @@ pipeline {
     stages {
 
         stage ('cleanup') {
-            cleanWs() 
+           steps {
+
+               cleanWs() 
+           }   
         }
         stage('GitCheckout') {
             steps {
