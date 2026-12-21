@@ -70,8 +70,9 @@ pipeline {
                 expression { params.DEPLOYMENT }
             }   
             steps { 
+              script { 
                 if ("${params.SERVICES}" == "server") {
-                sh '''    
+                 sh '''    
                     // start deploying your webapp on server 
                     sudo cp -rvf $WORKSPACE/corui-react-apps/build/ /var/www/html
                     sudo systemctl restart nginx
@@ -86,6 +87,7 @@ pipeline {
                 else {
                     error "Unknown environment: ${params.SERVICE} or deployment failed"
                 }
+              }  
             }    
         }
     }
