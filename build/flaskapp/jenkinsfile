@@ -12,11 +12,11 @@ pipeline {
 
         booleanParam(name: 'SONAR', defaultValue: true, description: 'Enable Sonar Qube Code Validation')
 
-        boolenParam(name: 'SCAN', defaultValue: true, description: 'Enable Trivy Scan for container Images')
+        booleanParam(name: 'SCAN', defaultValue: true, description: 'Enable Trivy Scan for container Images')
 
-        boolenParam(name: 'BUILDS', defaultValue: true, description: 'Enable Build  container Images')
+        booleanParam(name: 'BUILDS', defaultValue: true, description: 'Enable Build  container Images')
 
-        boolenParam(name: 'HUB', defaultValue: true, description: 'Enable Push Build Images Docker Hub')
+        booleanParam(name: 'HUB', defaultValue: true, description: 'Enable Push Build Images Docker Hub')
     }
 
     stages {
