@@ -40,9 +40,10 @@ pipeline {
                 dir('studentapp/'){
                     withSonarQubeEnv('sonar-server') {
                        sh ''' 
-                        $SCANNER_HOME/bin/sonar-scanner \
-                        -Dsonar.projectKey=studentapp \
-                        -Dsonar.projectName=studentapp  '''
+                             mvn clean verify sonar:sonar \
+                            -Dsonar.projectKey=studentapp \
+                            -Dsonar.projectName=studentapp  
+                       '''
                     }
                 }             
             }
@@ -69,7 +70,7 @@ pipeline {
 
                       echo " Start Build and push Artifacts "
                       mvn clean deploy
-                      
+
                     '''  
                 }
             }
