@@ -1,0 +1,79 @@
+pipeline {
+    agent {
+        label 'agent1'
+    }
+
+    environment {
+        SCANNER_HOME = tool 'sonar-scanner'
+    }
+
+    parameters {
+        string(name: 'branch', defaultValue: 'main', description: 'GitBranch/Tags')
+
+        booleanParam(name: 'SONAR', defaultValue: true, description: 'Enable Sonar Qube Code Validation')
+
+        booleanParam(name: 'SCAN', defaultValue: false, description: 'Enable Trivy Scan for container Images')    
+    }
+
+    stages {
+
+        stage ('cleanup') {
+           steps {
+               cleanWs() 
+           }   
+        }
+        stage('GitCheckout') {
+            steps {
+                // Get some code from a GitHub repository
+                git url: 'https://github.com/prateekkumawat/jenkins-projects-330.git',
+                    branch: "${params.branch}",
+                    credentialsId: 'GitToken'
+                // Github Checkout Brnanch using token
+            }
+        }    
+
+        stage ("Sonar Analysis") {
+            when {
+                expression { params.SONAR }
+            }
+            steps{
+                dir('studentapp/'){
+                    withSonarQubeEnv('sonar-server') {
+                       sh ''' 
+                        $SCANNER_HOME/bin/sonar-scanner \
+                        -Dsonar.projectKey=studentapp \
+                        -Dsonar.projectName=studentapp  '''
+                    }
+                }             
+            }
+        }
+
+        stage("Sonar QualityGate") {
+            when {
+                expression { params.SONAR }
+            }
+            steps{
+                script {
+                  waitForQualityGate abortPipeline: false, credentialsId: 'sonartoken' 
+                }
+            }
+        }
+
+        stage("Build&UploadArtifacts") {
+            steps {
+                dir('studentapp/') {
+                    sh '''
+                      echo "Setup Nexus Creds for Upload" 
+                      mkdir -p ~/.m2
+                      cp -rvf .m2/settings.xml ~/.m2/settings.xml
+
+                      echo " Start Build and push Artifacts "
+                      mvn clean deploy
+                      
+                    '''  
+                }
+            }
+        }
+
+    }
+}
