@@ -12,6 +12,13 @@ pipeline {
         ARTIFACTS_PATH = "${params.ArtifactsPath}" 
      } 
     stages {
+
+        stage ('CleanWorkspace') {
+            steps {
+                cleanWs()
+            }
+        }
+
         stage('ArtifactsDownloads'){
             steps {
                 withCredentials([
