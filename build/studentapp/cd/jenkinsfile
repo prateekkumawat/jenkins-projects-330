@@ -36,7 +36,7 @@ pipeline {
 
         stage('Deploy'){
             environment {
-               DEPLOY_SERVER = "${params.DeploymnetServer}"
+               DEPLOY_SERVER = "${params.DeploymentServer}"
             }
             steps {
                withCredentials([
