@@ -10,7 +10,6 @@ pipeline {
      
     environment {
         ARTIFACTS_PATH = "${params.ArtifactsPath}" 
-        DEPLOY_SERVER = "${params.DeploymnetServer}"
      } 
     stages {
         stage('ArtifactsDownloads'){
@@ -36,6 +35,9 @@ pipeline {
         }
 
         stage('Deploy'){
+            environment {
+               DEPLOY_SERVER = "${params.DeploymnetServer}"
+            }
             steps {
                withCredentials([
                     sshUserPrivateKey(
