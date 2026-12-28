@@ -50,7 +50,10 @@ pipeline {
                     set +x
 
                         echo "Deploying application to $DEPLOY_SERVER"
-
+                        # copy key in file 
+                        cat $SSH_KEY > key.pem 
+                        chome 400 key.pem
+                        
                         # Copy JAR to remote server
                         scp -i "$SSH_KEY" \
                             -o StrictHostKeyChecking=no \
