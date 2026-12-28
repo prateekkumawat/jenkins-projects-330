@@ -10,6 +10,7 @@ pipeline {
      
     environment {
         ARTIFACTS_PATH = "${params.ArtifactsPath}" 
+        DEPLOY_SERVER = "${params.DeploymnetServer}"
      } 
     stages {
         stage('ArtifactsDownloads'){
@@ -28,7 +29,7 @@ pipeline {
                     -o app.jar \
                     "http://172.31.6.149:8081/repository/maven-snapshots/${ARTIFACTS_PATH}"
 
-                    echo "Your Artifacts Succesfull Downloads on $PATH "
+                    echo "Your Artifacts Succesfull Downloads on $PWD "
                 '''
                 }    
             }
@@ -44,8 +45,27 @@ pipeline {
                     )
                 ]) {
                 sh '''
-                    scp -i "$SSH_KEY" -o StrictHostKeyChecking=no $WORKSPACE/app.jar "$SSH_USER"@${ params.DeploymnetServer }:/home/ubuntu/app/
-                    ssh -i "$SSH_KEY" -o StrictHostKeyChecking=no "$SSH_USER"@${ params.DeploymnetServer } "sudo systemctl restart studentapp.service"
+                    set +x
+
+                        echo "Deploying application to $DEPLOY_SERVER"
+
+                        # Copy JAR to remote server
+                        scp -i "$SSH_KEY" \
+                            -o StrictHostKeyChecking=no \
+                            "$WORKSPACE/app.jar" \
+                            "$SSH_USER@$DEPLOY_SERVER:/home/ubuntu/app/"
+
+                        # Restart Spring Boot application
+                        ssh -i "$SSH_KEY" \
+                            -o StrictHostKeyChecking=no \
+                            "$SSH_USER@$DEPLOY_SERVER" \
+                            "sudo systemctl restart studentapp.service"
+
+                        # Verify service status
+                        ssh -i "$SSH_KEY" \
+                            -o StrictHostKeyChecking=no \
+                            "$SSH_USER@$DEPLOY_SERVER" \
+                            "sudo systemctl status studentapp.service --no-pager"
                 '''   
                 }    
             }
