@@ -12,7 +12,7 @@ pipeline {
 
         booleanParam(name: 'SONAR', defaultValue: true, description: 'Enable Sonar Qube Code Validation')
 
-        booleanParam(name: 'SCAN', defaultValue: false, description: 'Enable Trivy Scan for container Images')    
+        booleanParam(name: 'SCAN', defaultValue: true, description: 'Enable Trivy Scan for container Images')    
     }
 
     stages {
@@ -76,5 +76,14 @@ pipeline {
             }
         }
 
+        stage("TrivyScan"){
+            steps {
+                dir('studentapp/') {
+                    sh '''
+                        trivy fs . >> /tmp/scanreport.txt 
+                    '''    
+                }
+            }
+        }   
     }
 }

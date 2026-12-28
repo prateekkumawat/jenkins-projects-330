@@ -1,0 +1,51 @@
+pipeline {
+    agent {
+        label 'agent1'
+    }
+
+    parameters {
+        string(name: 'ArtifactsPath', defaultValue: '', description: 'Nexus Download Path')
+        string(name: 'DeploymentServer', defaultValue: '', description: 'Provide Hostname/IP of Server')
+    }
+
+    stages {
+        stage('ArtifactsDownloads'){
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'nexus-creds',
+                        usernameVariable: 'NEXUS_USER',
+                        passwordVariable: 'NEXUS_PASS'
+                    )
+                ]) {
+                sh '''
+                    set +x
+                    curl --fail --silent --show-error \
+                    -u "$NEXUS_USER:$NEXUS_PASS" \
+                    -o app.jar \
+                    "http://172.31.6.149:8081/repository/maven-snapshots/${ params.ArtifactsPath }"
+
+                    echo "Your Artifacts Succesfull Downloads on $PATH "
+                '''
+                }    
+            }
+        }
+
+        stage('Deploy'){
+            steps {
+               withCredentials([
+                    sshUserPrivateKey(
+                        credentialsId: 'student-app-server',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
+                    )
+                ]) {
+                sh '''
+                    scp -i "$SSH_KEY" -o StrictHostKeyChecking=no $WORKSPACE/app.jar "$SSH_USER"@${ params.DeploymnetServer }:/home/ubuntu/app/
+                    ssh -i "$SSH_KEY" -o StrictHostKeyChecking=no "$SSH_USER"@${ params.DeploymnetServer } "sudo systemctl restart studentapp.service"
+                '''   
+                }    
+            }
+        }
+    }
+}    

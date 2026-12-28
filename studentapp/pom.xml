@@ -28,13 +28,13 @@
         <repository>
             <id>nexus-releases</id>
             <name>Nexus Release</name>
-            <url>http://3.110.56.218:8081/repository/maven-releases/</url>
+            <url>http://172.31.6.149:8081/repository/maven-releases/</url>
         </repository>
 
         <snapshotRepository>
             <id>nexus-snapshots</id>
             <name>Nexus Snapshot</name>
-            <url>http://3.110.56.218:8081/repository/maven-snapshots/</url>
+            <url>http://172.31.6.149:8081/repository/maven-snapshots/</url>
         </snapshotRepository>
     </distributionManagement>
 
