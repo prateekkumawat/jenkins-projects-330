@@ -52,22 +52,22 @@ pipeline {
                         echo "Deploying application to $DEPLOY_SERVER"
                         # copy key in file 
                         cat $SSH_KEY > key.pem 
-                        chome 400 key.pem
-                        
+                        chmod 400 key.pem
+
                         # Copy JAR to remote server
-                        scp -i "$SSH_KEY" \
+                        scp -i key.pem \
                             -o StrictHostKeyChecking=no \
                             "$WORKSPACE/app.jar" \
                             "$SSH_USER@$DEPLOY_SERVER:/home/ubuntu/app/"
 
                         # Restart Spring Boot application
-                        ssh -i "$SSH_KEY" \
+                        ssh -i key.pem \
                             -o StrictHostKeyChecking=no \
                             "$SSH_USER@$DEPLOY_SERVER" \
                             "sudo systemctl restart studentapp.service"
 
                         # Verify service status
-                        ssh -i "$SSH_KEY" \
+                        ssh -i key.pem \
                             -o StrictHostKeyChecking=no \
                             "$SSH_USER@$DEPLOY_SERVER" \
                             "sudo systemctl status studentapp.service --no-pager"
