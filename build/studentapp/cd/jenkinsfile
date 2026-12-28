@@ -7,7 +7,10 @@ pipeline {
         string(name: 'ArtifactsPath', defaultValue: '', description: 'Nexus Download Path')
         string(name: 'DeploymentServer', defaultValue: '', description: 'Provide Hostname/IP of Server')
     }
-
+     
+    environment {
+        ARTIFACTS_PATH = "${params.ArtifactsPath}" 
+     } 
     stages {
         stage('ArtifactsDownloads'){
             steps {
@@ -23,7 +26,7 @@ pipeline {
                     curl --fail --silent --show-error \
                     -u "$NEXUS_USER:$NEXUS_PASS" \
                     -o app.jar \
-                    "http://172.31.6.149:8081/repository/maven-snapshots/${ params.ArtifactsPath }"
+                    "http://172.31.6.149:8081/repository/maven-snapshots/${ARTIFACTS_PATH}"
 
                     echo "Your Artifacts Succesfull Downloads on $PATH "
                 '''
