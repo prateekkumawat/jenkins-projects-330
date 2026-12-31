@@ -36,8 +36,8 @@ pipeline {
                     # copy your data in /opt/apps/
                     sudo mkdir -p /opt/app/ 
                     sudo cp -rvf docker-compose.yaml /opt/app/
-                    sudo echo image version to depoly: "${env.images}"
-                    sudo Image_Tag="${env.images}" docker-compose -f /opt/app/docker-compose.yaml up -d
+                    sudo echo image version to depoly: "${images}"
+                    sudo env Image_Tag="${images}" docker-compose -f /opt/app/docker-compose.yaml up -d
                     '''
                 }
             }
