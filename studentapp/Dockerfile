@@ -1,17 +1,24 @@
+# base image of maven stage 
 FROM maven:3.10-eclipse-temurin-21 AS builder 
 
-WORKDIR /app
+# workdir path 
+WORKDIR /app 
 
-COPY pom.xml /app/
+# source code copy in /app 
+COPY pom.xml /app/pom.xml 
+COPY .m2 ~/.m2
+COPY src /app/src 
 
-COPY src/ /app/src
+# Build maven java app 
+RUN mvn clean install 
 
-COPY .m2   ~/.m2
+# Base application java image
+FROM openjdk:28-ea-21-jdk-slim 
 
-RUN mvn clean install
+WORKDIR /app 
 
-FROM openjdk:7u221-jre-slim-jessie 
+# copy jar from stage image 
+COPY --from=builder /app/target/studentapp*.jar /app/app.jar 
 
-COPY --from=builder /app/target/studentapp-*.jar /app/app.jar
-
-CMD ["java", "-jar", "app.jar"]
+# RUN java app jar 
+#CMD ["java", "-jar", "/app/app.jar"]
