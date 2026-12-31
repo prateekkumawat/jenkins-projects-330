@@ -1,24 +1,35 @@
-# base image of maven stage 
-FROM maven:3.10-eclipse-temurin-21 AS builder 
+# ==============================
+# Stage 1: Maven Build
+# ==============================
+FROM maven:3.9.9-eclipse-temurin-21 AS builder
 
-# workdir path 
-WORKDIR /app 
+WORKDIR /app
 
-# source code copy in /app 
-COPY pom.xml /app/pom.xml 
-COPY .m2 ~/.m2
-COPY src /app/src 
+# Copy Maven configuration first
+COPY pom.xml .
 
-# Build maven java app 
-RUN mvn clean install 
+# Download dependencies
+RUN mvn dependency:go-offline
 
-# Base application java image
-FROM openjdk:28-ea-21-jdk-slim 
+# Copy application source
+COPY src ./src
 
-WORKDIR /app 
+# Build application
+RUN mvn clean package -DskipTests
 
-# copy jar from stage image 
-COPY --from=builder /app/target/studentapp*.jar /app/app.jar 
 
-# RUN java app jar 
-#CMD ["java", "-jar", "/app/app.jar"]
+# ==============================
+# Stage 2: Runtime
+# ==============================
+FROM eclipse-temurin:21-jre-jammy
+
+WORKDIR /app
+
+# Copy generated JAR
+COPY --from=builder /app/target/*.jar app.jar
+
+# Application port
+EXPOSE 8080
+
+# Run application
+ENTRYPOINT ["java", "-jar", "app.jar"]
