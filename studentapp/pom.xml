@@ -15,7 +15,7 @@
 
     <groupId>com.highsky</groupId>
     <artifactId>studentapp</artifactId>
-    <version>0.0.3-SNAPSHOT</version>
+    <version>0.0.4-SNAPSHOT</version>
     <name>studentapp</name>
     <description>Basic Student Management REST API with Spring Boot and MySQL</description>
 

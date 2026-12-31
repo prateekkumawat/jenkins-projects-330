@@ -1,0 +1,22 @@
+services:
+  mysql: 
+    container_name: mysql 
+    image: mysql:latest 
+    environment: 
+      MYSQL_ROOT_PASSWORD: redhat 
+      MYSQL_USER: student
+      MYSQL_PASSWORD: redhat
+      MYSQL_DATABASE: studentdb
+    volumes: 
+    - dbvol:/var/lib/mysql/
+
+  studentapp:
+     container_name: student-app
+     image: prateekkumawat/studentapp:${IMAGE_TAG}
+     environment: 
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/studentdb   
+      SPRING_DATASOURCE_USERNAME: student
+      SPRING_DATASOURCE_PASSWORD: redhat
+      SERVER_PORT: 8080 
+     ports: 
+     - 8080:8080

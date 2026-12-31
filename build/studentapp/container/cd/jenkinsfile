@@ -1,0 +1,41 @@
+pipeline {
+    agent {
+        label 'student'
+    }
+    
+    parameters {
+        string(name: 'ImageTags', defaultValue: '', description: 'docker Image Tags')
+    }
+    
+    stages {
+
+        stage ('cleanup') {
+           steps {
+               cleanWs() 
+           }   
+        }
+
+        stage('GitCheckout') {
+            steps {
+                // Get some code from a GitHub repository
+                git url: 'https://github.com/prateekkumawat/jenkins-projects-330.git',
+                    branch: "${params.branch}",
+                    credentialsId: 'GitToken'
+            }
+        }
+
+        stage('ContainerBuild'){
+            steps {
+                dir('build/studentapp/container/cd/'){
+
+                    sh '''
+                    # copy your data in /opt/apps/
+                    sudo mkdir -p /opt/app/ 
+                    sudo cp -rvf docker-compose.yaml /opt/app/
+                    sudo Image_Tag="${params.ImageTags}" docker-compose -f /opt/app/docker-compose.yaml up -d
+                    '''
+                }
+            }
+        }
+    }
+}
