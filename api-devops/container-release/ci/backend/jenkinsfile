@@ -1,0 +1,154 @@
+pipeline {
+    agent {
+        label 'agent1'
+    }
+
+    environment {
+        SCANNER_HOME = tool 'sonar-scanner'
+    }
+
+    parameters {
+        string(name: 'branch', defaultValue: 'main', description: 'GitBranch/Tags')
+
+        booleanParam(name: 'SONAR', defaultValue: true, description: 'Enable Sonar Qube Code Validation')
+
+        booleanParam(name: 'SCAN', defaultValue: true, description: 'Enable Trivy Scan for container Images')
+
+        booleanParam(name: 'BUILDS', defaultValue: true, description: 'Enable Container Images') 
+
+    }
+
+    stages {
+
+        stage ('cleanup') {
+           steps {
+               cleanWs() 
+           }   
+        }
+
+        stage('GitCheckout') {
+            steps {
+                // Get some code from a GitHub repository
+                git url: 'https://github.com/prateekkumawat/jenkins-projects-330.git',
+                    branch: "${params.branch}",
+                    credentialsId: 'GitToken'
+                // Github commit id collect 
+                script {
+                    env.GitCommitTag = sh(
+                        script: 'git rev-parse --short=7 HEAD',
+                        returnStdout: true
+                    ).trim()
+
+                    echo "Checked out Commit: ${env.GitCommitTag}" 
+                }    
+            }
+        }    
+
+        stage ("Sonar Analysis") {
+            when {
+                expression { params.SONAR }
+            }
+            steps{
+                dir('api-architecures/backend/'){
+                    withSonarQubeEnv('sonar-server') {
+                       sh ''' 
+                             mvn clean verify sonar:sonar \
+                            -Dsonar.projectKey=apis-app-backend \
+                            -Dsonar.projectName=apis-app-backend  
+                       '''
+                    }
+                }             
+            }
+        }
+
+        stage("Sonar QualityGate") {
+            when {
+                expression { params.SONAR }
+            }
+            steps{
+                script {
+                  waitForQualityGate abortPipeline: false, credentialsId: 'sonartoken' 
+                }
+            }
+        }
+
+        stage("Build&UploadArtifacts") {
+            steps {
+                dir('api-architecures/backend/') {
+                    sh '''
+                      echo "Setup Nexus Creds for Upload" 
+                      mkdir -p ~/.m2
+                      cp -rvf .m2/settings.xml ~/.m2/settings.xml
+
+                      echo " Start Build and push Artifacts "
+                      mvn clean deploy
+
+                    '''  
+                }
+            }
+        }
+
+        stage('ContainerImage') {
+            steps {
+                dir('api-architecures/backend/') {
+                    sh '''
+                        docker build -t prateekkumawat/apiapps-backend:${GitCommitTag} .
+                    '''
+                }
+            }
+        }
+
+        stage("TrivyScan"){
+            when {
+                expression { params.SCAN }
+            }
+            steps {
+                sh '''
+                    trivy image prateekkumawat/apiapps-backend:${GitCommitTag} >> /tmp/scan_report.txt 
+                '''    
+            }
+        }   
+
+        stage("PushImage") {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'docker-creds',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker push prateekkumawat/apiapps-backend:${GitCommitTag}
+                    '''
+                }
+            }
+        }
+    }    
+    post {
+        alwyays {
+            withCredentials([string(credentialsId: 'TEAMS_WEBHOOK', variable: 'WEBHOOK_URL')]) {
+                        sh """
+                            curl -H 'Content-Type: application/json' \
+                            -d '{
+                                "@type": "MessageCard",
+                                "@context": "http://schema.org/extensions",
+                                "summary": "Jenkins Build",
+                                "themeColor": "00FF00",
+                                "title": "Jenkins Job: ${env.JOB_NAME}",
+                                "sections": [{
+                                    "facts": [
+                                        { "name": "🟢 **Status**", "value": "**SUCCESS ✅**" },
+                                        { "name": "🔢 **Build**", "value": "**#${env.BUILD_NUMBER}**" },
+                                        { "name": "🌿 **Branch / Tag**", "value": "**${env.GIT_BRANCH ?: params.GIT_REF}**" },
+                                        { "name": "🔢 **Image**", "value": "**prateekkumawat/apiapps-backend:${env.GitCommitTag}**" }
+                                    ],
+                                    "text": "🚀 **Build completed successfully!**"
+                                }]
+                            }' \
+                            \$WEBHOOK_URL
+                        """
+                }
+            }
+        }
+    }       
+}
