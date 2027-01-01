@@ -120,31 +120,56 @@ pipeline {
             }
         }
     }    
-    post {
-        alwyays {
-            withCredentials([string(credentialsId: 'TEAMS_WEBHOOK', variable: 'WEBHOOK_URL')]) {
-                        sh """
-                            curl -H 'Content-Type: application/json' \
-                            -d '{
-                                "@type": "MessageCard",
-                                "@context": "http://schema.org/extensions",
-                                "summary": "Jenkins Build",
-                                "themeColor": "00FF00",
-                                "title": "Jenkins Job: ${env.JOB_NAME}",
-                                "sections": [{
-                                    "facts": [
-                                        { "name": "🟢 **Status**", "value": "**SUCCESS ✅**" },
-                                        { "name": "🔢 **Build**", "value": "**#${env.BUILD_NUMBER}**" },
-                                        { "name": "🌿 **Branch / Tag**", "value": "**${env.GIT_BRANCH ?: params.GIT_REF}**" },
-                                        { "name": "🔢 **Image**", "value": "**prateekkumawat/apiapps-frontend:${env.GitCommitTag}**" }
-                                    ],
-                                    "text": "🚀 **Build completed successfully!**"
-                                }]
-                            }' \
-                            \$WEBHOOK_URL
-                        """
-                }
-            
+    
+post {
+    always {
+        withCredentials([
+            string(
+                credentialsId: 'TEAMS_WEBHOOK',
+                variable: 'WEBHOOK_URL'
+            )
+        ]) {
+            script {
+                def status = currentBuild.currentResult
+
+                def emoji = status == 'SUCCESS' ? '🟢' :
+                            status == 'FAILURE' ? '🔴' :
+                            status == 'ABORTED' ? '⚪' : '🟡'
+
+                def payload = groovy.json.JsonOutput.toJson([
+                    '@type': 'MessageCard',
+                    '@context': 'http://schema.org/extensions',
+                    'summary': 'Jenkins Build',
+                    'themeColor': status == 'SUCCESS' ? '00FF00' :
+                                  status == 'FAILURE' ? 'FF0000' : 'FFA500',
+                    'title': "Jenkins Job: ${env.JOB_NAME}",
+                    'sections': [[
+                        'facts': [
+                            ['name': 'Status', 'value': "${emoji} ${status}"],
+                            ['name': 'Build', 'value': "#${env.BUILD_NUMBER}"],
+                            ['name': 'Branch / Tag', 'value': "${params.branch}"],
+                            ['name': 'Commit ID', 'value': "${env.GitCommitTag ?: 'N/A'}"],
+                            ['name': 'Frontend Image', 'value': "prateekkumawat/apiapps-frontend:${env.GitCommitTag ?: 'N/A'}"]
+                        ],
+                        'text': "Frontend build completed with status: ${status}"
+                    ]]
+                ])
+
+                writeFile file: 'teams-payload.json', text: payload
+
+                sh '''
+                    curl --fail --silent --show-error \
+                        -H 'Content-Type: application/json' \
+                        --data-binary @teams-payload.json \
+                        "$WEBHOOK_URL"
+                '''
+            }
         }
-    }       
+    }
+
+    cleanup {
+        cleanWs()
+    }
+    }
+       
 }
