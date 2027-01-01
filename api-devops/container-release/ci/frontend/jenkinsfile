@@ -74,7 +74,7 @@ pipeline {
 
         stage("Build&UploadArtifacts") {
             steps {
-                dir('api-architecures/forntend/') {
+                dir('api-architecures/frontend/') {
                     sh '''
                       npm install 
                       npm run build
